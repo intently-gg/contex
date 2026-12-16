@@ -41,7 +41,8 @@ import {
   robinhood,
   megaeth,
   arc,
-  tempo
+  tempo,
+  xLayer
 } from "wagmi/chains"
 
 // Generic "hyperlink" icon SVG as default (three chain links connected diagonally)
@@ -154,6 +155,7 @@ const chainsWithIcons = await Promise.all([
   getChainWithIcon(bsc),
   getChainWithIcon(arc),
   getChainWithIcon(tempo),
+  getChainWithIcon(xLayer),
   getChainWithIcon(hyperliquid),
   getChainWithIcon(optimism),
   getChainWithIcon(unichain),

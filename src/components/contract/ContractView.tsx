@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from "react"
+import { usePersistedHydration } from "@/hooks/usePersistedHydration"
 import { useAccount, useChainId, useChains, useSwitchChain, usePublicClient } from "wagmi"
 import { DisclaimerConnectButton } from "@/components/auth/DisclaimerConnectButton"
 import { useContractStore } from "@/stores/contractStore"
@@ -42,9 +43,9 @@ export function ContractView({ abiKey }: ContractViewProps) {
   const prevAddressRef = useRef<string | null>(null)
   const prevChainIdRef = useRef<number | null>(null)
   const prevWalletAddressRef = useRef<string | null>(null)
+  const abiHydrated = usePersistedHydration(useABIStore.persist)
 
   const addresses = contracts[abiKey] || []
-  if (addresses.length === 0) return null
 
   // Get addressIndex for current contract, ensuring it's valid
   const addressIndex = useMemo(() => {
@@ -185,6 +186,8 @@ export function ContractView({ abiKey }: ContractViewProps) {
     }
   }
 
+  if (addresses.length === 0) return null
+
   // Check wallet connection first
   if (!isConnected) {
     return (
@@ -207,7 +210,7 @@ export function ContractView({ abiKey }: ContractViewProps) {
   }
 
 
-  if (!abi || !selectedAddress) {
+  if (!abiHydrated || !selectedAddress) {
     return (
       <div className="flex h-full min-h-0">
         <div className="flex-1 flex items-center justify-center">
@@ -216,6 +219,8 @@ export function ContractView({ abiKey }: ContractViewProps) {
       </div>
     )
   }
+
+  if (!abi) return null
 
   // Wallet connected and chain is enabled - show full interface with sidebar
   return (

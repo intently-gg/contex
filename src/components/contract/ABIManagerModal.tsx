@@ -77,7 +77,13 @@ export function ABIManagerModal({
     }
 
     try {
-      setABILabel(abiKey, trimmedLabel)
+      const updated = setABILabel(abiKey, trimmedLabel)
+      if (!updated) {
+        toast.error("Failed to update label", {
+          description: "That label is already used, or this ABI was removed in another window.",
+        })
+        return
+      }
       setEditingAbiKey(null)
       toast.success("Label updated")
     } catch (error) {

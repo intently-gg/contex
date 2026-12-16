@@ -209,6 +209,12 @@ export function AddABIModal({
       }
 
       const abiKey = addABI(trimmedLabel, parsedContent)
+      if (!abiKey) {
+        toast.error("ABI label must be unique", {
+          description: `ABI label "${trimmedLabel}" already exists`,
+        })
+        return
+      }
       toast.success("ABI added successfully")
       onOpenChange(false)
       if (onABIAdded) {

@@ -3,6 +3,9 @@ import { persist } from "zustand/middleware"
 import type { Address } from "viem"
 import type { ContractsRegistry } from "@/lib/contractRegistry"
 import { bigintReplacer } from "@/lib/utils"
+import { listenForStorageKey, reviveJson } from "@/lib/persistedState"
+
+let lastWrittenContractStorage = ""
 
 interface ReadResult {
   value: unknown
@@ -43,6 +46,7 @@ interface ContractStore {
   encodeDestinations: EncodeDestination[]
   lastEncodeSendTarget: LastEncodeSendTarget | null
   setContracts: (contracts: ContractsRegistry) => void
+  resetSession: () => void
   setSelectedAbiKey: (abiKey: string | null) => void
   setSelectedFunction: (abiKey: string, functionName: string | null) => void
   getSelectedFunction: (abiKey: string) => string | null
@@ -100,6 +104,21 @@ export const useContractStore = create<ContractStore>()(
       lastEncodeSendTarget: null,
 
       setContracts: (contracts) => set({ contracts }),
+
+      resetSession: () => {
+        try {
+          sessionStorage.removeItem("contract-explorer-form-state")
+        } catch {
+          // sessionStorage can be unavailable
+        }
+        set({
+          selectedAbiKey: null,
+          selectedFunction: {},
+          readResults: {},
+          formState: {},
+          lastEncodeSendTarget: null,
+        })
+      },
 
       setSelectedAbiKey: (abiKey) =>
         set({ selectedAbiKey: abiKey }),
@@ -274,16 +293,12 @@ export const useContractStore = create<ContractStore>()(
         getItem: (name) => {
           const str = localStorage.getItem(name)
           if (!str) return null
-          return JSON.parse(str, (_key, value) => {
-            // Handle BigInt deserialization if needed
-            if (typeof value === "string" && /^\d+n$/.test(value)) {
-              return BigInt(value.slice(0, -1))
-            }
-            return value
-          })
+          return JSON.parse(str, reviveJson)
         },
         setItem: (name, value) => {
-          localStorage.setItem(name, JSON.stringify(value, bigintReplacer))
+          const serialized = JSON.stringify(value, bigintReplacer)
+          lastWrittenContractStorage = serialized
+          localStorage.setItem(name, serialized)
         },
         removeItem: (name) => {
           localStorage.removeItem(name)
@@ -292,4 +307,9 @@ export const useContractStore = create<ContractStore>()(
     }
   )
 )
+
+listenForStorageKey("contract-explorer-storage", (newValue) => {
+  if (newValue === lastWrittenContractStorage) return
+  void useContractStore.persist.rehydrate()
+})
 
